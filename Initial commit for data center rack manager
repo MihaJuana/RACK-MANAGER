@@ -1,0 +1,935 @@
+WORKING PAGE
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rack Diagram Builder</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #34495e);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1rem;
+        }
+
+        .main-content {
+            display: flex;
+            min-height: 700px;
+        }
+
+        .equipment-panel {
+            width: 300px;
+            background: #f8f9fa;
+            border-right: 2px solid #e9ecef;
+            padding: 25px;
+            overflow-y: auto;
+            max-height: 700px;
+        }
+
+        .panel-title {
+            font-size: 1.4rem;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #3498db;
+        }
+
+        .equipment-category {
+            margin-bottom: 25px;
+        }
+
+        .category-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 10px;
+            padding: 8px 12px;
+            background: linear-gradient(135deg, #ecf0f1, #d5d8dc);
+            border-radius: 6px;
+            border-left: 4px solid #3498db;
+        }
+
+        .equipment-item {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 10px;
+            cursor: grab;
+            transition: all 0.3s ease;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.9rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .equipment-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.7), transparent);
+            transition: left 0.6s;
+        }
+
+        .equipment-item:hover::before {
+            left: 100%;
+        }
+
+        .equipment-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-color: #3498db;
+        }
+
+        .equipment-item:active {
+            cursor: grabbing;
+            transform: scale(0.95);
+        }
+
+        .server { background: linear-gradient(145deg, #e8f5e8, #d4edda); border-color: #28a745; }
+        .switch { background: linear-gradient(145deg, #fff3cd, #ffeaa7); border-color: #ffc107; }
+        .router { background: linear-gradient(145deg, #f8d7da, #fadbd8); border-color: #dc3545; }
+        .storage { background: linear-gradient(145deg, #d1ecf1, #b3e5fc); border-color: #17a2b8; }
+        .firewall { background: linear-gradient(145deg, #e2e3e5, #d6d8db); border-color: #6c757d; }
+        .nvr { background: linear-gradient(145deg, #f3e5f5, #e1bee7); border-color: #9c27b0; }
+        .cctv { background: linear-gradient(145deg, #e8eaf6, #c5cae9); border-color: #3f51b5; }
+        .patch-panel { background: linear-gradient(145deg, #fce4ec, #f8bbd9); border-color: #e91e63; }
+        .ups { background: linear-gradient(145deg, #fff8e1, #ffecb3); border-color: #ff9800; }
+        .pdu { background: linear-gradient(145deg, #f1f8e9, #dcedc8); border-color: #689f38; }
+        .kvm { background: linear-gradient(145deg, #fafafa, #f5f5f5); border-color: #424242; }
+        .load-balancer { background: linear-gradient(145deg, #e0f2f1, #b2dfdb); border-color: #009688; }
+        .media-converter { background: linear-gradient(145deg, #fcf8e3, #f0e68c); border-color: #daa520; }
+        .console-server { background: linear-gradient(145deg, #ede7f6, #d1c4e9); border-color: #673ab7; }
+        .blade-chassis { background: linear-gradient(145deg, #efebe9, #d7ccc8); border-color: #5d4037; }
+
+        .workspace {
+            flex: 1;
+            padding: 25px;
+            background: #ffffff;
+        }
+
+        .rack-container {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+            min-height: 400px;
+            padding: 20px;
+        }
+
+        .rack {
+            background: linear-gradient(180deg, #2c3e50, #34495e);
+            border: 3px solid #1a252f;
+            border-radius: 12px;
+            width: 200px;
+            min-height: 600px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .rack:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .rack-header {
+            background: linear-gradient(135deg, #e74c3c, #c0392b);
+            color: white;
+            padding: 12px;
+            text-align: center;
+            font-weight: bold;
+            border-radius: 8px 8px 0 0;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        .rack-slots {
+            padding: 15px 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            min-height: 520px;
+        }
+
+        .rack-slot {
+            min-height: 45px;
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.9rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .rack-slot:hover {
+            background: rgba(52, 152, 219, 0.2);
+            border-color: #3498db;
+            color: #3498db;
+        }
+
+        .rack-slot.drag-over {
+            background: rgba(46, 204, 113, 0.3);
+            border-color: #2ecc71;
+            color: #2ecc71;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .equipment-in-rack {
+            background: linear-gradient(145deg, #3498db, #2980b9);
+            color: white;
+            border: 2px solid #2471a3;
+            border-radius: 6px;
+            padding: 8px 6px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            line-height: 1.2;
+        }
+
+        .equipment-in-rack:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .equipment-in-rack.server { background: linear-gradient(145deg, #28a745, #1e7e34); border-color: #155724; }
+        .equipment-in-rack.switch { background: linear-gradient(145deg, #ffc107, #e0a800); border-color: #d39e00; color: #212529; }
+        .equipment-in-rack.router { background: linear-gradient(145deg, #dc3545, #c82333); border-color: #bd2130; }
+        .equipment-in-rack.storage { background: linear-gradient(145deg, #17a2b8, #138496); border-color: #117a8b; }
+        .equipment-in-rack.firewall { background: linear-gradient(145deg, #6c757d, #5a6268); border-color: #495057; }
+        .equipment-in-rack.nvr { background: linear-gradient(145deg, #9c27b0, #7b1fa2); border-color: #6a1b9a; }
+        .equipment-in-rack.cctv { background: linear-gradient(145deg, #3f51b5, #303f9f); border-color: #283593; }
+        .equipment-in-rack.patch-panel { background: linear-gradient(145deg, #e91e63, #c2185b); border-color: #ad1457; }
+        .equipment-in-rack.ups { background: linear-gradient(145deg, #ff9800, #f57c00); border-color: #e65100; }
+        .equipment-in-rack.pdu { background: linear-gradient(145deg, #689f38, #558b2f); border-color: #33691e; }
+        .equipment-in-rack.kvm { background: linear-gradient(145deg, #424242, #212121); border-color: #000000; }
+        .equipment-in-rack.load-balancer { background: linear-gradient(145deg, #009688, #00796b); border-color: #00695c; }
+        .equipment-in-rack.media-converter { background: linear-gradient(145deg, #daa520, #b8860b); border-color: #9a7209; }
+        .equipment-in-rack.console-server { background: linear-gradient(145deg, #673ab7, #512da8); border-color: #4527a0; }
+        .equipment-in-rack.blade-chassis { background: linear-gradient(145deg, #5d4037, #4e342e); border-color: #3e2723; }
+
+        .remove-btn {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            width: 20px;
+            height: 20px;
+            background: #e74c3c;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 12px;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .equipment-in-rack:hover .remove-btn {
+            display: flex;
+        }
+
+        .remove-btn:hover {
+            background: #c0392b;
+            transform: scale(1.1);
+        }
+
+        .controls {
+            margin-top: 25px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #2980b9, #21618c);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(52, 152, 219, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #95a5a6, #7f8c8d);
+            color: white;
+            box-shadow: 0 4px 15px rgba(149, 165, 166, 0.4);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #7f8c8d, #6c7b7d);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(149, 165, 166, 0.6);
+        }
+
+        .rack-count {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .rack-count label {
+            font-weight: 600;
+            color: #2c3e50;
+            margin-right: 10px;
+        }
+
+        .rack-count input {
+            padding: 8px 12px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            width: 80px;
+            text-align: center;
+        }
+
+        .rack-count input:focus {
+            border-color: #3498db;
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                flex-direction: column;
+            }
+            
+            .equipment-panel {
+                width: 100%;
+                max-height: 300px;
+            }
+            
+            .rack-container {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .controls {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🖥️ Rack Diagram Builder</h1>
+            <p>Drag and drop equipment to design your server rack layout</p>
+        </div>
+        
+        <div class="main-content">
+            <div class="equipment-panel">
+                <h2 class="panel-title">Equipment Library</h2>
+                
+                <div class="equipment-category">
+                    <div class="category-title">🖥️ Compute & Storage</div>
+                    <div class="equipment-item server" draggable="true" data-type="server">
+                        🖥️ Server
+                    </div>
+                    <div class="equipment-item storage" draggable="true" data-type="storage">
+                        💾 Storage Array
+                    </div>
+                    <div class="equipment-item blade-chassis" draggable="true" data-type="blade-chassis">
+                        🗃️ Blade Chassis
+                    </div>
+                </div>
+
+                <div class="equipment-category">
+                    <div class="category-title">🌐 Networking</div>
+                    <div class="equipment-item switch" draggable="true" data-type="switch">
+                        🔀 Network Switch
+                    </div>
+                    <div class="equipment-item router" draggable="true" data-type="router">
+                        🌐 Router
+                    </div>
+                    <div class="equipment-item firewall" draggable="true" data-type="firewall">
+                        🛡️ Firewall
+                    </div>
+                    <div class="equipment-item load-balancer" draggable="true" data-type="load-balancer">
+                        ⚖️ Load Balancer
+                    </div>
+                    <div class="equipment-item patch-panel" draggable="true" data-type="patch-panel">
+                        🔌 Patch Panel
+                    </div>
+                    <div class="equipment-item media-converter" draggable="true" data-type="media-converter">
+                        📡 Media Converter
+                    </div>
+                </div>
+
+                <div class="equipment-category">
+                    <div class="category-title">📹 Security & Surveillance</div>
+                    <div class="equipment-item nvr" draggable="true" data-type="nvr">
+                        📺 NVR (Network Video Recorder)
+                    </div>
+                    <div class="equipment-item cctv" draggable="true" data-type="cctv">
+                        📹 CCTV Controller
+                    </div>
+                </div>
+
+                <div class="equipment-category">
+                    <div class="category-title">⚡ Power & Management</div>
+                    <div class="equipment-item ups" draggable="true" data-type="ups">
+                        🔋 UPS (Uninterruptible Power Supply)
+                    </div>
+                    <div class="equipment-item pdu" draggable="true" data-type="pdu">
+                        🔌 PDU (Power Distribution Unit)
+                    </div>
+                    <div class="equipment-item kvm" draggable="true" data-type="kvm">
+                        ⌨️ KVM Switch
+                    </div>
+                    <div class="equipment-item console-server" draggable="true" data-type="console-server">
+                        🖥️ Console Server
+                    </div>
+                </div>
+            </div>
+            
+            <div class="workspace">
+                <div class="rack-count">
+                    <label for="rack-number">Number of Racks:</label>
+                    <input type="number" id="rack-number" min="1" max="6" value="2">
+                </div>
+                
+                <div class="rack-container" id="rack-container">
+                    <!-- Racks will be generated here -->
+                </div>
+                
+                <div class="controls">
+                    <button class="btn btn-primary" onclick="saveLayout()">💾 Save Layout</button>
+                    <button class="btn btn-primary" onclick="exportToPDF()">📄 Export to PDF</button>
+                    <button class="btn btn-secondary" onclick="clearAll()">🗑️ Clear All</button>
+                    <button class="btn btn-primary" onclick="loadLayout()">📂 Load Layout</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script>
+        let draggedElement = null;
+        let rackData = {};
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Initializing rack diagram app...');
+            generateRacks();
+            setupEventListeners();
+        });
+
+        function generateRacks() {
+            const container = document.getElementById('rack-container');
+            const rackCount = parseInt(document.getElementById('rack-number').value) || 2;
+            
+            container.innerHTML = '';
+            rackData = {};
+            
+            for (let i = 1; i <= rackCount; i++) {
+                const rack = createRack(i);
+                container.appendChild(rack);
+                rackData[`rack-${i}`] = Array(12).fill(null);
+            }
+        }
+
+        function createRack(rackNumber) {
+            const rack = document.createElement('div');
+            rack.className = 'rack';
+            rack.id = `rack-${rackNumber}`;
+            
+            let slotsHTML = '';
+            for (let i = 1; i <= 12; i++) {
+                slotsHTML += `<div class="rack-slot" data-slot="${i}">Slot ${i}</div>`;
+            }
+            
+            rack.innerHTML = `
+                <div class="rack-header">Rack ${rackNumber}</div>
+                <div class="rack-slots">
+                    ${slotsHTML}
+                </div>
+            `;
+            
+            setupRackEvents(rack);
+            return rack;
+        }
+
+        function setupEventListeners() {
+            // Equipment drag events
+            const equipmentItems = document.querySelectorAll('.equipment-item');
+            equipmentItems.forEach(item => {
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+            });
+
+            // Rack count change
+            document.getElementById('rack-number').addEventListener('change', generateRacks);
+            document.getElementById('rack-number').addEventListener('input', generateRacks);
+        }
+
+        function setupRackEvents(rack) {
+            const slots = rack.querySelectorAll('.rack-slot');
+            slots.forEach(slot => {
+                slot.addEventListener('dragover', handleDragOver);
+                slot.addEventListener('drop', handleDrop);
+                slot.addEventListener('dragleave', handleDragLeave);
+            });
+        }
+
+        function handleDragStart(e) {
+            draggedElement = e.target;
+            e.target.style.opacity = '0.5';
+            e.dataTransfer.effectAllowed = 'copy';
+        }
+
+        function handleDragEnd(e) {
+            e.target.style.opacity = '1';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'copy';
+            e.target.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            e.target.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            e.target.classList.remove('drag-over');
+            
+            // Check if dropping on an empty rack slot
+            if (e.target.classList.contains('rack-slot') && e.target.children.length === 0) {
+                const equipmentType = draggedElement.dataset.type;
+                const equipmentText = draggedElement.textContent.trim();
+                
+                // Create equipment element for rack
+                const equipment = document.createElement('div');
+                equipment.className = `equipment-in-rack ${equipmentType}`;
+                equipment.innerHTML = `
+                    ${equipmentText}
+                    <button class="remove-btn" onclick="removeEquipment(this)">×</button>
+                `;
+                
+                // Clear the slot and add equipment
+                e.target.innerHTML = '';
+                e.target.appendChild(equipment);
+                
+                // Update rack data
+                const rackId = e.target.closest('.rack').id;
+                const slotNumber = parseInt(e.target.dataset.slot);
+                
+                if (!rackData[rackId]) rackData[rackId] = Array(12).fill(null);
+                rackData[rackId][slotNumber - 1] = {
+                    type: equipmentType,
+                    text: equipmentText
+                };
+                
+                // Add drop animation
+                equipment.style.transform = 'scale(0.8)';
+                equipment.style.opacity = '0';
+                equipment.style.transition = 'all 0.3s ease';
+                
+                setTimeout(() => {
+                    equipment.style.transform = 'scale(1)';
+                    equipment.style.opacity = '1';
+                }, 50);
+            }
+        }
+
+        function removeEquipment(button) {
+            const equipment = button.parentElement;
+            const slot = equipment.parentElement;
+            const rackId = slot.closest('.rack').id;
+            const slotNumber = parseInt(slot.dataset.slot);
+            
+            // Animate removal
+            equipment.style.transform = 'scale(0)';
+            equipment.style.opacity = '0';
+            
+            setTimeout(() => {
+                slot.innerHTML = `Slot ${slotNumber}`;
+                
+                // Update rack data
+                if (rackData[rackId]) {
+                    rackData[rackId][slotNumber - 1] = null;
+                }
+            }, 300);
+        }
+
+        function saveLayout() {
+            const layoutData = {
+                rackCount: parseInt(document.getElementById('rack-number').value),
+                racks: rackData,
+                timestamp: new Date().toISOString(),
+                version: "1.1"
+            };
+            
+            // Create downloadable JSON file
+            const dataStr = JSON.stringify(layoutData, null, 2);
+            const dataBlob = new Blob([dataStr], {type: 'application/json'});
+            
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(dataBlob);
+            link.download = `rack-layout-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(link.href);
+            
+            // Visual feedback
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ Saved!';
+            btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+            }, 2000);
+        }
+
+        function loadLayout() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.style.display = 'none';
+            
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        const layoutData = JSON.parse(e.target.result);
+                        
+                        // Set rack count
+                        document.getElementById('rack-number').value = layoutData.rackCount;
+                        generateRacks();
+                        
+                        // Load equipment into racks
+                        Object.keys(layoutData.racks).forEach(rackId => {
+                            const rack = document.getElementById(rackId);
+                            if (!rack) return;
+                            
+                            const slots = rack.querySelectorAll('.rack-slot');
+                            layoutData.racks[rackId].forEach((item, index) => {
+                                if (item && slots[index]) {
+                                    const equipment = document.createElement('div');
+                                    equipment.className = `equipment-in-rack ${item.type}`;
+                                    equipment.innerHTML = `
+                                        ${item.text}
+                                        <button class="remove-btn" onclick="removeEquipment(this)">×</button>
+                                    `;
+                                    
+                                    slots[index].innerHTML = '';
+                                    slots[index].appendChild(equipment);
+                                }
+                            });
+                        });
+                        
+                        rackData = layoutData.racks;
+                        
+                        // Visual feedback
+                        const btn = document.querySelector('[onclick="loadLayout()"]');
+                        const originalText = btn.innerHTML;
+                        btn.innerHTML = '✅ Loaded!';
+                        btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+                        
+                        setTimeout(() => {
+                            btn.innerHTML = originalText;
+                            btn.style.background = '';
+                        }, 2000);
+                        
+                    } catch (error) {
+                        alert('Error loading layout file. Please check the file format and try again.');
+                        console.error('Layout load error:', error);
+                    }
+                };
+                reader.readAsText(file);
+            };
+            
+            document.body.appendChild(input);
+            input.click();
+            document.body.removeChild(input);
+        }
+
+        function exportToPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            // PDF dimensions
+            const pageWidth = doc.internal.pageSize.getWidth();
+            const pageHeight = doc.internal.pageSize.getHeight();
+            const margin = 20;
+            const usableWidth = pageWidth - (margin * 2);
+            
+            // Title
+            doc.setFontSize(24);
+            doc.setFont(undefined, 'bold');
+            doc.text('Server Rack Layout Diagram', pageWidth / 2, 30, { align: 'center' });
+            
+            // Subtitle with date
+            doc.setFontSize(12);
+            doc.setFont(undefined, 'normal');
+            const currentDate = new Date().toLocaleDateString();
+            doc.text(`Generated on: ${currentDate}`, pageWidth / 2, 40, { align: 'center' });
+            
+            let yPosition = 60;
+            
+            // Get all racks with equipment
+            const racks = document.querySelectorAll('.rack');
+            const racksPerRow = Math.min(3, racks.length);
+            const rackWidth = usableWidth / racksPerRow;
+            const rackHeight = 120;
+            
+            // Equipment type colors (simplified for PDF)
+            const equipmentColors = {
+                'server': [40, 167, 69],
+                'switch': [255, 193, 7],
+                'router': [220, 53, 69],
+                'storage': [23, 162, 184],
+                'firewall': [108, 117, 125],
+                'nvr': [156, 39, 176],
+                'cctv': [63, 81, 181],
+                'patch-panel': [233, 30, 99],
+                'ups': [255, 152, 0],
+                'pdu': [104, 159, 56],
+                'kvm': [66, 66, 66],
+                'load-balancer': [0, 150, 136],
+                'media-converter': [218, 165, 32],
+                'console-server': [103, 58, 183],
+                'blade-chassis': [93, 64, 55]
+            };
+            
+            racks.forEach((rack, index) => {
+                const rackNumber = index + 1;
+                const col = index % racksPerRow;
+                const row = Math.floor(index / racksPerRow);
+                
+                const x = margin + (col * rackWidth);
+                const y = yPosition + (row * (rackHeight + 40));
+                
+                // Check if we need a new page
+                if (y + rackHeight > pageHeight - margin) {
+                    doc.addPage();
+                    yPosition = 30;
+                    const newY = yPosition + (row * (rackHeight + 40));
+                    drawRack(doc, x, newY, rackWidth - 10, rackHeight, rackNumber, rack);
+                } else {
+                    drawRack(doc, x, y, rackWidth - 10, rackHeight, rackNumber, rack);
+                }
+            });
+            
+            function drawRack(doc, x, y, width, height, rackNumber, rackElement) {
+                // Rack frame
+                doc.setDrawColor(44, 62, 80);
+                doc.setFillColor(52, 73, 94);
+                doc.rect(x, y, width, height, 'FD');
+                
+                // Rack header
+                doc.setFillColor(231, 76, 60);
+                doc.rect(x, y, width, 15, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(12);
+                doc.setFont(undefined, 'bold');
+                doc.text(`Rack ${rackNumber}`, x + width/2, y + 10, { align: 'center' });
+                
+                // Draw slots
+                const slotHeight = (height - 15) / 12;
+                const slots = rackElement.querySelectorAll('.rack-slot');
+                
+                slots.forEach((slot, slotIndex) => {
+                    const slotY = y + 15 + (slotIndex * slotHeight);
+                    const equipment = slot.querySelector('.equipment-in-rack');
+                    
+                    if (equipment) {
+                        // Get equipment type and color
+                        const equipmentType = equipment.classList[1]; // second class is the type
+                        const color = equipmentColors[equipmentType] || [52, 152, 219];
+                        
+                        // Draw equipment
+                        doc.setFillColor(color[0], color[1], color[2]);
+                        doc.rect(x + 2, slotY + 1, width - 4, slotHeight - 2, 'F');
+                        
+                        // Equipment text
+                        doc.setTextColor(255, 255, 255);
+                        doc.setFontSize(8);
+                        doc.setFont(undefined, 'normal');
+                        const equipmentText = equipment.textContent.replace('×', '').trim();
+                        const textLines = doc.splitTextToSize(equipmentText, width - 8);
+                        doc.text(textLines, x + width/2, slotY + slotHeight/2 + 1, { 
+                            align: 'center',
+                            baseline: 'middle'
+                        });
+                    } else {
+                        // Empty slot
+                        doc.setDrawColor(255, 255, 255, 0.3);
+                        doc.setLineWidth(0.5);
+                        doc.setLineDash([2, 2]);
+                        doc.rect(x + 2, slotY + 1, width - 4, slotHeight - 2);
+                        doc.setLineDash([]);
+                        
+                        // Slot number
+                        doc.setTextColor(255, 255, 255, 0.5);
+                        doc.setFontSize(7);
+                        doc.text(`Slot ${slotIndex + 1}`, x + width/2, slotY + slotHeight/2 + 1, { 
+                            align: 'center',
+                            baseline: 'middle'
+                        });
+                    }
+                });
+            }
+            
+            // Add legend on the last page
+            doc.addPage();
+            doc.setTextColor(0, 0, 0);
+            doc.setFontSize(16);
+            doc.setFont(undefined, 'bold');
+            doc.text('Equipment Legend', margin, 30);
+            
+            let legendY = 50;
+            let legendX = margin;
+            let col = 0;
+            const legendCols = 2;
+            const legendColWidth = usableWidth / legendCols;
+            
+            Object.entries(equipmentColors).forEach(([type, color]) => {
+                if (legendY > pageHeight - 40) {
+                    legendY = 50;
+                    col++;
+                    legendX = margin + (col * legendColWidth);
+                }
+                
+                // Color box
+                doc.setFillColor(color[0], color[1], color[2]);
+                doc.rect(legendX, legendY - 3, 8, 6, 'F');
+                
+                // Equipment name
+                doc.setTextColor(0, 0, 0);
+                doc.setFontSize(10);
+                doc.setFont(undefined, 'normal');
+                const typeName = type.split('-').map(word => 
+                    word.charAt(0).toUpperCase() + word.slice(1)
+                ).join(' ');
+                doc.text(typeName, legendX + 12, legendY);
+                
+                legendY += 10;
+            });
+            
+            // Footer
+            const totalPages = doc.internal.getNumberOfPages();
+            for (let i = 1; i <= totalPages; i++) {
+                doc.setPage(i);
+                doc.setFontSize(8);
+                doc.setTextColor(128, 128, 128);
+                doc.text(`Page ${i} of ${totalPages}`, pageWidth - margin, pageHeight - 10, { align: 'right' });
+                doc.text('Generated by Rack Diagram Builder', margin, pageHeight - 10);
+            }
+            
+            // Save the PDF
+            const filename = `rack-layout-${new Date().toISOString().split('T')[0]}.pdf`;
+            doc.save(filename);
+            
+            // Visual feedback
+            const btn = event.target;
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '✅ PDF Exported!';
+            btn.style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            
+            setTimeout(() => {
+                btn.innerHTML = originalText;
+                btn.style.background = '';
+            }, 2000);
+        }
+
+        function clearAll() {
+            if (confirm('Are you sure you want to clear all racks? This action cannot be undone.')) {
+                generateRacks();
+                
+                // Visual feedback
+                const btn = event.target;
+                const originalText = btn.innerHTML;
+                btn.innerHTML = '✅ Cleared!';
+                btn.style.background = 'linear-gradient(135deg, #e74c3c, #c0392b)';
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.style.background = '';
+                }, 2000);
+            }
+        }
+    </script>
+</body>
+</html>
